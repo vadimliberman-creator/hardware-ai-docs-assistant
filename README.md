@@ -1,77 +1,112 @@
-# Hardware-AI Docs Assistant 🤖📄
+# Hardware-AI Docs Assistant
 
-![CI Status](https://github.com/USERNAME/hardware-ai-docs-assistant/actions/workflows/ci.yml/badge.svg)
+![CI Status](https://github.com/vadimliberman-creator/hardware-ai-docs-assistant/actions/workflows/ci.yml/badge.svg)
+![Python](https://img.shields.io/badge/python-3.11+-blue)
+![FastAPI](https://img.shields.io/badge/FastAPI-async-009688)
+![Status](https://img.shields.io/badge/status-MVP-orange)
 
-An Agentic AI backend designed to automate the extraction and analysis of engineering data from hardware component datasheets (e.g., FPGAs, Microcontrollers). 
+> **Status:** MVP / portfolio demo. The API contract, observability stack, and CI
+> pipeline are real. Datasheet PDF ingestion is on the roadmap — today the API
+> queries Claude directly with a structured prompt. No API keys are exposed in
+> this repository.
 
-Built to streamline the hardware engineering workflow by replacing manual PDF reading with autonomous AI parsing, instantly validating voltage levels, pinouts, and package types.
+A FastAPI backend that wraps Claude in a typed, observable interface for
+extracting engineering data (voltage, temperature, package, summary) about
+hardware components — built by a hardware engineer for hardware engineering
+workflows.
 
 ---
 
-## 🏗️ Architecture
-
-The system utilizes a scalable FastAPI backend with built-in production observability (Prometheus).
+## Architecture
 
 ```mermaid
 graph LR
-    User[Engineer / UI] -->|Query + PDF| API(FastAPI Backend)
-    
-    subgraph Core System
-        API -->|Extract| Parser[PDF Parser Agent]
-        Parser -->|Context| LLM[LLM / LangChain]
-    end
-    
-    LLM -->|Analysis| API
-    API -->|JSON| User
-    
-    API -.->|Metrics| Prom[(Prometheus)]
-    Prom -.-> Grafana[Grafana Dashboard]
+    Engineer[Hardware Engineer] -->|POST /api/analyze| Router[FastAPI router]
+    Router --> Validator[Pydantic validation]
+    Validator --> Service[Claude service wrapper]
+    Service -->|messages.create| Anthropic[(Claude API)]
+    Anthropic -->|JSON text| Service
+    Service --> Parser[JSON parser + error mapping]
+    Parser --> Router
+    Router -->|AnalysisResponse| Engineer
+
+    Router -.->|counter+histogram| Metrics[/metrics endpoint/]
+    Metrics -.-> Prom[(Prometheus scrape)]
 ```
 
-## ✨ Key Features
+See [`docs/architecture.md`](docs/architecture.md) for the module layout and design notes.
 
-1. **AI-Driven Data Extraction:** Parses hardware specifications and maps them to JSON models.
-2. **Production-Ready API:** Built with FastAPI and Pydantic validation.
-3. **Observability Built-in:** Native `/metrics` endpoint exposing Prometheus metrics (API latency, request counts).
-4. **CI/CD Pipeline:** Fully automated testing via GitHub Actions.
+## Key features
 
-## 🚀 Quick Start (Local Development)
+- **Typed extraction** — Pydantic enforces request/response shape; Claude is
+  prompted to return strict JSON, parsed server-side.
+- **Async I/O** — `AsyncAnthropic` + FastAPI keep the event loop free during
+  LLM calls.
+- **Production-grade patterns** — Prometheus counters + histograms per route,
+  GitHub Actions CI, explicit 4xx/5xx mapping, env-driven settings, no
+  hard-coded secrets.
+- **Swappable model** — `ANTHROPIC_MODEL` is an env var; no code change to
+  move between Claude versions.
 
-### Prerequisites
-- Python 3.11+
-- (Optional) Docker
+## Project layout
 
-### Installation
+```
+backend/
+├── main.py              # app factory
+├── config.py            # env settings
+├── metrics.py           # Prometheus
+├── models/analysis.py   # request/response schemas
+├── routers/             # health + analyze
+└── services/            # AsyncAnthropic wrapper
+tests/                   # pytest, mocked SDK
+examples/                # sample input/output + curl walkthrough
+docs/                    # architecture
+.github/workflows/ci.yml # pytest on push/PR
+```
+
+## Quick start
+
 ```bash
-# Clone the repository
-git clone https://github.com/USERNAME/hardware-ai-docs-assistant.git
+git clone https://github.com/vadimliberman-creator/hardware-ai-docs-assistant.git
 cd hardware-ai-docs-assistant
+cp .env.example .env   # then edit ANTHROPIC_API_KEY
 
-# Install dependencies
 pip install -r backend/requirements.txt
-
-# Run the server
 uvicorn backend.main:app --reload --port 8000
 ```
 
-### Try it out
-The API exposes an interactive Swagger UI. Once the server is running, visit:
-👉 **http://localhost:8000/docs**
+Open the interactive docs at <http://localhost:8000/docs> and metrics at
+<http://localhost:8000/metrics>.
 
-Check the observability metrics:
-👉 **http://localhost:8000/metrics**
+A reproducible end-to-end walkthrough lives in [`examples/`](examples/README.md).
 
-## 🧪 Testing
-
-This repository uses `pytest` for unit testing. Tests are automatically run on every push via GitHub Actions.
+## Testing
 
 ```bash
-# Ensure PYTHONPATH is set so pytest can find the backend module
 export PYTHONPATH=$PYTHONPATH:$(pwd)
-
-# Run tests
 pytest tests/ -v
 ```
 
-## 🔒 Security
-Please see [SECURITY.md](SECURITY.md) for reporting vulnerabilities. Note that this is a public showcase repository; do not commit actual proprietary hardware data or API keys.
+Tests mock the Anthropic SDK at the call boundary, so CI runs offline.
+
+## Roadmap
+
+| Phase | Scope | Status |
+|---|---|---|
+| **1. MVP API** | FastAPI + Pydantic + Claude wrapper, metrics, CI | ✅ Done |
+| **2. PDF ingestion** | Parse uploaded datasheets via `pdfplumber`, chunk by section | 🚧 Next |
+| **3. RAG** | Embed chunks into a vector DB (Chroma/Qdrant), retrieve before prompting | 📋 Planned |
+| **4. Multi-agent extraction** | Tool-using agent loop for cross-checking specs against multiple sections | 📋 Planned |
+| **5. Hardening** | API auth, rate limiting, structured logs, Grafana dashboard | 📋 Planned |
+
+## Why this exists
+
+I'm a hardware engineer who spends real hours scanning datasheets for the same
+half-dozen parameters. This project is the scaffold for automating that —
+starting with a clean async API surface so the AI/RAG work can plug in on top
+without redesigning the boundary.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for reporting. This is a public showcase
+repository — **do not commit proprietary datasheets or real API keys.**
