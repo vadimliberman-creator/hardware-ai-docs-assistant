@@ -1,0 +1,10 @@
+{
+  "status": "success",
+  "component": "GENERIC-MCU-7T",
+  "insights": {
+    "vcc_max": "5.5 V (absolute max); 3.6 V recommended",
+    "operating_temp": "-40 C to +85 C (industrial); -40 C to +125 C (automotive)",
+    "package_type": "LQFP-64, 10x10 mm, 0.5 mm pitch",
+    "summary": "32-bit Cortex-M MCU operating at 3.0-3.6 V with industrial and automotive temperature grades."
+  }
+}

@@ -1,0 +1,31 @@
+==============================================================================
+SAMPLE DATASHEET EXCERPT — synthetic, for documentation purposes only.
+Part: GENERIC-MCU-7T (fictional 32-bit ARM Cortex-M microcontroller)
+==============================================================================
+
+ABSOLUTE MAXIMUM RATINGS
+------------------------
+Supply voltage (VCC) ............................. -0.3 V  to  +5.5 V
+Input voltage on any pin ......................... -0.3 V  to  VCC + 0.3 V
+Storage temperature .............................. -65 C  to  +150 C
+
+RECOMMENDED OPERATING CONDITIONS
+--------------------------------
+Operating supply voltage (VCC) ................... 3.0 V  to  3.6 V (typ 3.3 V)
+Operating temperature (industrial grade) ......... -40 C  to  +85 C
+Operating temperature (automotive grade) ......... -40 C  to  +125 C
+
+PACKAGE
+-------
+LQFP-64, 10 x 10 mm, 0.5 mm pitch
+RoHS compliant, Pb-free
+
+POWER CONSUMPTION
+-----------------
+Active mode (48 MHz core) ........................ 18 mA typ
+Sleep mode ....................................... 1.2 mA typ
+Stop mode (RTC running) .......................... 4.5 uA typ
+
+==============================================================================
+END OF EXCERPT
+==============================================================================
